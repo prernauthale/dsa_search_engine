@@ -1,0 +1,37 @@
+# Use Node.js for building frontend
+FROM node:20 AS frontend-build
+
+# Set working directory for frontend
+WORKDIR /app/frontend
+
+# Copy frontend package files and install
+COPY frontend/package*.json ./
+RUN npm install
+
+# Copy frontend source code and build
+COPY frontend/ ./
+RUN npm run build
+
+# ----------------------------------------
+
+# Use Python image for backend
+FROM python:3.12-slim
+
+# Set working directory for backend
+WORKDIR /app
+
+# Copy backend requirements and install
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy backend source code
+COPY backend/ ./
+
+# Copy frontend build from previous stage
+COPY --from=frontend-build /app/frontend/dist ./frontend_dist
+
+# Expose backend port
+EXPOSE 5000
+
+# Run backend (assuming uvicorn serves your API)
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
